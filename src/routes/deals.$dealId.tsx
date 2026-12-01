@@ -12,6 +12,7 @@ import {
   Collapsible, CollapsibleContent, CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useAuth } from "@/hooks/use-auth";
+import { apiUrl } from "@/lib/api-base";
 import {
   db, fetchDealWithContext, sendSystemMessage, uploadDealFile, fmtUSDT, fmtFiat,
   type Deal, type DealStatus, type Message,
@@ -22,7 +23,7 @@ import {
   ProgressTimeline, DealInfoCard, TrustHeader, CompactDealSteps, EscrowProgressCard,
   MeetingCard, ArrivalCheckIn,
   CashHandoverPanel, SellerConfirmPanel,
-  CdmDealSteps, CdmTimeline, CdmDepositPanel, CdmSellerVerifyPanel,
+  CdmDealSteps, CdmTimeline, CdmDepositPanel, CdmSellerVerifyPanel, CdmSellerReleasePanel,
 } from "@/components/deal/panels";
 import { ChatPanel } from "@/components/deal/chat-panel";
 import { MutualQRVerification } from "@/components/deal/qr-verification";
@@ -31,7 +32,16 @@ import { DealDetailsDialog } from "@/components/deal/deal-details-dialog";
 import { DealCodeReleaseDialog } from "@/components/deal/deal-code-release-dialog";
 
 export const Route = createFileRoute("/deals/$dealId")({
-  head: () => ({ meta: [{ title: "Deal Room — KryptoBazar" }] }),
+  head: () => ({
+    meta: [
+      { title: "Escrow Deal Room — KryptoBazar" },
+      { name: "description", content: "Track your KryptoBazar P2P escrow deal, payment steps, and secure release." },
+      { property: "og:title", content: "Escrow Deal Room — KryptoBazar" },
+      { property: "og:description", content: "Track your KryptoBazar P2P escrow deal, payment steps, and secure release." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   // Deal rooms are user-scoped and hydrate entirely on the client
   // (auth session lives in localStorage). SSR would 500 with no session.
   ssr: false,
@@ -212,10 +222,33 @@ function DealRoom() {
     } catch { /* chat log optional */ }
   };
 
+  const confirmCdmCredit = async () => {
+    try {
+      const { data } = await db.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Your session expired. Sign in again before confirming the bank credit.");
+
+      const response = await fetch(apiUrl("/api/deals/cdm-confirm"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ deal_id: dealId }),
+      });
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Bank credit confirmation could not be saved.");
+
+      toast.success("Bank credit confirmed. Escrow remains locked until you release it separately.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Bank credit confirmation could not be saved.");
+    }
+  };
+
   const releaseEscrow = async () => { setReleaseOpen(true); };
   const onReleased = async () => {
-    const amt = Number(deal!.amount_usdt);
-    const fee = Number(deal!.fee_usdt);
+    const currentDeal = deal;
+    if (!currentDeal) return;
+    const amt = Number(currentDeal.amount_usdt);
+    const fee = Number(currentDeal.fee_usdt);
     const net = amt - fee;
     await sendSystemMessage(dealId, user.id, `Escrow released — ${fmtUSDT(net)} sent to buyer. Trade completed.`);
     await load();
@@ -257,9 +290,12 @@ function DealRoom() {
     onPropose: proposeMeeting, onAcceptMeeting: acceptMeeting, onRejectMeeting: rejectMeeting,
     onArrive: checkIn, onQR: markQRVerified,
     onCash: submitCashHandover, onConfirm: releaseEscrow,
-    onCdmReceipt: submitCdmReceipt,
+    onCdmReceipt: submitCdmReceipt, onCdmConfirmCredit: confirmCdmCredit,
   };
   const PrimaryAction = renderPrimaryAction(actionProps);
+  const actionStageKey = isCdm
+    ? `${deal.status}:${deal.cdm_receipt_uploaded_at ?? "no-receipt"}:${deal.cdm_verified_at ?? "not-confirmed"}`
+    : deal.status;
 
   return (
     <PageShell>
@@ -293,7 +329,7 @@ function DealRoom() {
         <TrustHeader counter={counter} />
 
         {PrimaryAction && (
-          <div className="hidden rounded-[var(--radius-card)] border-2 border-primary/40 bg-primary/[0.04] p-1 shadow-sm md:block">
+          <div key={actionStageKey} className={`hidden rounded-[var(--radius-card)] border-2 border-primary/40 bg-primary/[0.04] p-1 shadow-sm md:block ${isCdm ? "cdm-stage-enter" : ""}`}>
             <div className="rounded-[var(--radius-control)] bg-card p-4">{PrimaryAction}</div>
           </div>
         )}
@@ -353,7 +389,7 @@ function DealRoom() {
       </div>
       {PrimaryAction && (
         <div className="fixed inset-x-0 bottom-[calc(3.35rem+env(safe-area-inset-bottom))] z-30 px-3 md:hidden">
-          <div className="app-sticky-action mx-auto max-h-[54vh] max-w-lg overflow-y-auto p-3">
+          <div key={actionStageKey} className={`app-sticky-action mx-auto max-h-[54vh] max-w-lg overflow-y-auto p-3 ${isCdm ? "cdm-stage-enter" : ""}`}>
             {renderPrimaryAction(actionProps)}
           </div>
         </div>
@@ -382,6 +418,7 @@ function renderPrimaryAction(props: {
   onCash: (photo: File | null, notes: string) => Promise<void>;
   onConfirm: () => Promise<void>;
   onCdmReceipt: (file: File) => Promise<void>;
+  onCdmConfirmCredit: () => Promise<void>;
 }) {
   const { deal, isBuyer, isSeller, isOwner, bothQRVerified } = props;
 
@@ -407,15 +444,29 @@ function renderPrimaryAction(props: {
     return <WaitingCard title="Waiting for ad owner" text="The ad owner will accept or decline your request shortly." />;
   }
 
+  if (deal.status === "disputed") {
+    return <WaitingCard title="Deal under review" text="Escrow is frozen while this dispute is reviewed. No deposit or release actions are available." animated={isCdmDeal(deal.payment_method)} />;
+  }
+
   // CDM deals skip in-person meeting, arrival check-in and QR — the buyer
-  // deposits cash at a CDM and uploads the receipt into the Deal Room.
+  // deposits cash at a CDM, the seller independently confirms bank credit,
+  // and escrow is released only in a separate Deal Code step.
   if (isCdmDeal(deal.payment_method)) {
     if (deal.status === "cash_sent") {
-      if (isSeller) return <CdmSellerVerifyPanel deal={deal} onConfirm={props.onConfirm} />;
-      return <WaitingCard title="Awaiting seller verification" text="The seller must verify the actual bank credit before escrow releases." />;
+      if (isSeller) {
+        if (deal.cdm_verified_at) return <CdmSellerReleasePanel deal={deal} onRelease={props.onConfirm} />;
+        return <CdmSellerVerifyPanel deal={deal} onConfirm={props.onCdmConfirmCredit} />;
+      }
+      return (
+        <WaitingCard
+          title={deal.cdm_verified_at ? "Bank credit verified" : "Awaiting Seller Verification"}
+          text={deal.cdm_verified_at ? "The seller confirmed the bank credit. Escrow remains locked until the seller completes the separate Deal Code release." : "The seller must independently verify the actual bank credit before escrow can be released."}
+          animated
+        />
+      );
     }
-    if (isBuyer) return <CdmDepositPanel deal={deal} onSubmit={props.onCdmReceipt} />;
-    return <WaitingCard title="Waiting for buyer deposit" text="The buyer is depositing cash at a CDM and will upload the receipt." />;
+    if (isBuyer) return <CdmDepositPanel key={deal.cdm_receipt_uploaded_at ?? "deposit"} deal={deal} onSubmit={props.onCdmReceipt} />;
+    return <WaitingCard title="Waiting for buyer deposit" text="The buyer will deposit the exact INR amount at a nearby CDM and upload the receipt." animated />;
   }
 
   // Meeting scheduling phase — only until a meeting is confirmed
@@ -460,16 +511,12 @@ function renderPrimaryAction(props: {
     return <WaitingCard title="Waiting for seller" text="Seller is confirming cash receipt to release escrow." />;
   }
 
-  if (deal.status === "disputed") {
-    return <WaitingCard title="Under admin review" text="An admin is reviewing this deal. Escrow is frozen." />;
-  }
-
   return null;
 }
 
-function WaitingCard({ title, text }: { title: string; text: string }) {
+function WaitingCard({ title, text, animated = false }: { title: string; text: string; animated?: boolean }) {
   return (
-    <div className="text-center">
+    <div className={`text-center ${animated ? "cdm-stage-enter" : ""}`}>
       <ShieldCheck className="mx-auto h-6 w-6 text-primary" />
       <h2 className="mt-2 font-display text-base font-semibold">{title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{text}</p>

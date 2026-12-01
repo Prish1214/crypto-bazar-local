@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as CdmMapRouteImport } from './routes/cdm-map'
 import { Route as KycRouteImport } from './routes/kyc'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
@@ -42,6 +41,7 @@ import { Route as ApiDealCodeBiometricRouteImport } from './routes/api/deal-code
 import { Route as ApiDealCodeChangeRouteImport } from './routes/api/deal-code/change'
 import { Route as ApiDealCodeRequestOtpRouteImport } from './routes/api/deal-code/request-otp'
 import { Route as ApiDealCodeSetRouteImport } from './routes/api/deal-code/set'
+import { Route as ApiDealsCdmConfirmRouteImport } from './routes/api/deals/cdm-confirm'
 import { Route as ApiDealsReleaseRouteImport } from './routes/api/deals/release'
 import { Route as ApiDisputesAnalyzeRouteImport } from './routes/api/disputes/analyze'
 import { Route as ApiTokenWaitlistRouteImport } from './routes/api/token/waitlist'
@@ -64,11 +64,6 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CdmMapRoute = CdmMapRouteImport.update({
-  id: '/cdm-map',
-  path: '/cdm-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KycRoute = KycRouteImport.update({
@@ -216,6 +211,11 @@ const ApiDealCodeSetRoute = ApiDealCodeSetRouteImport.update({
   path: '/api/deal-code/set',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDealsCdmConfirmRoute = ApiDealsCdmConfirmRouteImport.update({
+  id: '/api/deals/cdm-confirm',
+  path: '/api/deals/cdm-confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDealsReleaseRoute = ApiDealsReleaseRouteImport.update({
   id: '/api/deals/release',
   path: '/api/deals/release',
@@ -262,7 +262,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -292,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/api/deal-code/change': typeof ApiDealCodeChangeRoute
   '/api/deal-code/request-otp': typeof ApiDealCodeRequestOtpRoute
   '/api/deal-code/set': typeof ApiDealCodeSetRoute
+  '/api/deals/cdm-confirm': typeof ApiDealsCdmConfirmRoute
   '/api/deals/release': typeof ApiDealsReleaseRoute
   '/api/disputes/analyze': typeof ApiDisputesAnalyzeRoute
   '/api/token/waitlist': typeof ApiTokenWaitlistRoute
@@ -305,7 +305,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -335,6 +334,7 @@ export interface FileRoutesByTo {
   '/api/deal-code/change': typeof ApiDealCodeChangeRoute
   '/api/deal-code/request-otp': typeof ApiDealCodeRequestOtpRoute
   '/api/deal-code/set': typeof ApiDealCodeSetRoute
+  '/api/deals/cdm-confirm': typeof ApiDealsCdmConfirmRoute
   '/api/deals/release': typeof ApiDealsReleaseRoute
   '/api/disputes/analyze': typeof ApiDisputesAnalyzeRoute
   '/api/token/waitlist': typeof ApiTokenWaitlistRoute
@@ -349,7 +349,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -379,6 +378,7 @@ export interface FileRoutesById {
   '/api/deal-code/change': typeof ApiDealCodeChangeRoute
   '/api/deal-code/request-otp': typeof ApiDealCodeRequestOtpRoute
   '/api/deal-code/set': typeof ApiDealCodeSetRoute
+  '/api/deals/cdm-confirm': typeof ApiDealsCdmConfirmRoute
   '/api/deals/release': typeof ApiDealsReleaseRoute
   '/api/disputes/analyze': typeof ApiDisputesAnalyzeRoute
   '/api/token/waitlist': typeof ApiTokenWaitlistRoute
@@ -394,7 +394,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -424,6 +423,7 @@ export interface FileRouteTypes {
     | '/api/deal-code/change'
     | '/api/deal-code/request-otp'
     | '/api/deal-code/set'
+    | '/api/deals/cdm-confirm'
     | '/api/deals/release'
     | '/api/disputes/analyze'
     | '/api/token/waitlist'
@@ -437,7 +437,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -467,6 +466,7 @@ export interface FileRouteTypes {
     | '/api/deal-code/change'
     | '/api/deal-code/request-otp'
     | '/api/deal-code/set'
+    | '/api/deals/cdm-confirm'
     | '/api/deals/release'
     | '/api/disputes/analyze'
     | '/api/token/waitlist'
@@ -480,7 +480,6 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
-    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -510,6 +509,7 @@ export interface FileRouteTypes {
     | '/api/deal-code/change'
     | '/api/deal-code/request-otp'
     | '/api/deal-code/set'
+    | '/api/deals/cdm-confirm'
     | '/api/deals/release'
     | '/api/disputes/analyze'
     | '/api/token/waitlist'
@@ -524,7 +524,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
-  CdmMapRoute: typeof CdmMapRoute
   KycRoute: typeof KycRoute
   LegalRoute: typeof LegalRoute
   MarketplaceRoute: typeof MarketplaceRoute
@@ -549,6 +548,7 @@ export interface RootRouteChildren {
   ApiDealCodeChangeRoute: typeof ApiDealCodeChangeRoute
   ApiDealCodeRequestOtpRoute: typeof ApiDealCodeRequestOtpRoute
   ApiDealCodeSetRoute: typeof ApiDealCodeSetRoute
+  ApiDealsCdmConfirmRoute: typeof ApiDealsCdmConfirmRoute
   ApiDealsReleaseRoute: typeof ApiDealsReleaseRoute
   ApiDisputesAnalyzeRoute: typeof ApiDisputesAnalyzeRoute
   ApiTokenWaitlistRoute: typeof ApiTokenWaitlistRoute
@@ -580,13 +580,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cdm-map': {
-      id: '/cdm-map'
-      path: '/cdm-map'
-      fullPath: '/cdm-map'
-      preLoaderRoute: typeof CdmMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kyc': {
@@ -792,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDealCodeSetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/deals/cdm-confirm': {
+      id: '/api/deals/cdm-confirm'
+      path: '/api/deals/cdm-confirm'
+      fullPath: '/api/deals/cdm-confirm'
+      preLoaderRoute: typeof ApiDealsCdmConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/deals/release': {
       id: '/api/deals/release'
       path: '/api/deals/release'
@@ -894,7 +894,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
-  CdmMapRoute: CdmMapRoute,
   KycRoute: KycRoute,
   LegalRoute: LegalRoute,
   MarketplaceRoute: MarketplaceRoute,
@@ -919,6 +918,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDealCodeChangeRoute: ApiDealCodeChangeRoute,
   ApiDealCodeRequestOtpRoute: ApiDealCodeRequestOtpRoute,
   ApiDealCodeSetRoute: ApiDealCodeSetRoute,
+  ApiDealsCdmConfirmRoute: ApiDealsCdmConfirmRoute,
   ApiDealsReleaseRoute: ApiDealsReleaseRoute,
   ApiDisputesAnalyzeRoute: ApiDisputesAnalyzeRoute,
   ApiTokenWaitlistRoute: ApiTokenWaitlistRoute,

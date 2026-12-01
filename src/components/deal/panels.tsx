@@ -448,7 +448,7 @@ export function SellerConfirmPanel({
 const CDM_STEPS = [
   { key: "escrow", label: "Escrow", match: (d: Deal) => !!d.locked_at || (d.status !== "pending" && d.status !== "cancelled") },
   { key: "deposit", label: "Deposit", match: (d: Deal) => !!d.cdm_receipt_uploaded_at },
-  { key: "verify", label: "Verify", match: (d: Deal) => !!d.cdm_verified_at || !!d.seller_confirmed_at || d.status === "completed" },
+  { key: "verify", label: "Bank credit", match: (d: Deal) => !!d.cdm_verified_at },
   { key: "release", label: "Release", match: (d: Deal) => d.status === "completed" },
 ];
 
@@ -462,7 +462,7 @@ export function CdmDealSteps({ deal }: { deal: Deal }) {
         const active = idx === activeIdx;
         return (
           <div key={s.key} className="min-w-0">
-            <div className={`h-1.5 rounded-full ${s.done ? "bg-success" : active ? "bg-primary" : "bg-border"}`} />
+            <div className={`cdm-step-track h-1.5 rounded-full transition-all duration-700 ease-out ${s.done ? "bg-success" : active ? "bg-primary" : "bg-border"} ${active ? "cdm-step-breathe" : ""}`} />
             <div className={`mt-1 truncate text-center text-[10px] font-semibold ${s.done ? "text-success" : active ? "text-primary" : "text-muted-foreground"}`}>
               {s.label}
             </div>
@@ -476,10 +476,9 @@ export function CdmDealSteps({ deal }: { deal: Deal }) {
 const CDM_TIMELINE: { key: string; label: string; match: (d: Deal) => boolean }[] = [
   { key: "started",  label: "Deal Started",              match: () => true },
   { key: "escrow",   label: "Escrow Locked",            match: (d) => !!d.locked_at || (d.status !== "pending" && d.status !== "cancelled") },
-  { key: "deposit",  label: "Buyer Deposited at CDM",   match: (d) => !!d.cdm_receipt_uploaded_at },
-  { key: "verify",   label: "Seller Verifying Bank Credit", match: (d) => !!d.cdm_receipt_uploaded_at },
+  { key: "deposit",  label: "Deposit receipt uploaded", match: (d) => !!d.cdm_receipt_uploaded_at },
+  { key: "verify",   label: "Seller verified bank credit", match: (d) => !!d.cdm_verified_at },
   { key: "released", label: "Escrow Released",          match: (d) => d.status === "completed" },
-  { key: "completed", label: "Trade Completed",         match: (d) => d.status === "completed" },
 ];
 
 export function CdmTimeline({ deal }: { deal: Deal }) {
@@ -522,7 +521,7 @@ export function CdmTimeline({ deal }: { deal: Deal }) {
 
 export function CdmSafetyWarning() {
   return (
-    <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-50 p-2.5 text-[11px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+    <div className="mt-3 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-[11px] text-warning-foreground">
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
       <span>A deposit receipt is <b>not</b> proof of payment. The seller independently verifies the actual bank credit before escrow is released — never trust a photo alone.</span>
     </div>
@@ -549,12 +548,12 @@ export function CdmDepositPanel({
 
   if (deal.cdm_receipt_url) {
     return (
-      <div className="rounded-2xl border border-success/30 bg-success/10 p-4 text-sm">
-        <div className="flex items-center gap-2 font-semibold text-emerald-700">
-          <CheckCircle2 className="h-4 w-4" /> Deposit receipt uploaded
+      <div className="cdm-stage-enter rounded-[var(--radius-card)] border border-success/30 bg-success/10 p-4 text-sm">
+        <div className="flex items-center gap-2 font-semibold text-success">
+          <CheckCircle2 className="h-4 w-4" /> Awaiting Seller Verification
         </div>
-        <p className="mt-1 text-xs text-emerald-700/80">
-          Awaiting seller verification. The seller must confirm the actual bank credit before escrow releases — usually a few minutes after the deposit lands.
+        <p className="mt-1 text-xs text-muted-foreground">
+          Your deposit receipt is saved. The seller must independently confirm the actual bank credit before escrow can be released.
         </p>
         {deal.cdm_receipt_uploaded_at && (
           <div className="mt-1 text-[11px] text-muted-foreground">Uploaded {new Date(deal.cdm_receipt_uploaded_at).toLocaleString()}</div>
@@ -569,16 +568,16 @@ export function CdmDepositPanel({
   const acct = revealed ? (deal.cdm_bank_account ?? "—") : maskAccount(deal.cdm_bank_account);
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <div className="cdm-stage-enter rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Landmark className="h-4 w-4 text-primary" /> CDM Deposit
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Deposit the exact amount at any Cash Deposit Machine that accepts {deal.cdm_bank_name ?? "the seller's bank"} deposits.
+        Deposit the exact amount at a nearby CDM that accepts {deal.cdm_bank_name ?? "the seller's bank"} deposits, then upload your receipt here.
       </p>
 
       <div className="mt-3 rounded-xl bg-secondary/60 p-3 text-center">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Deposit exactly</div>
+        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Deposit to a nearby CDM</div>
         <div className="font-display text-2xl font-bold text-gradient-primary">{fmtFiat(deal.total_fiat)}</div>
         <div className="text-[11px] text-muted-foreground">for {fmtUSDT(deal.amount_usdt)}</div>
       </div>
@@ -586,9 +585,9 @@ export function CdmDepositPanel({
       <div className="mt-3 rounded-xl border border-border p-3">
         <div className="flex items-center justify-between">
           <div className="text-xs font-semibold">Seller's bank details</div>
-          <button type="button" onClick={() => setRevealed((v) => !v)} className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setRevealed((v) => !v)} className="h-8 px-2 text-[11px] font-medium text-primary">
             {revealed ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />} {revealed ? "Hide" : "Reveal"}
-          </button>
+          </Button>
         </div>
         <dl className="mt-2 space-y-1.5 text-xs">
           <CdmRow label="Bank" value={deal.cdm_bank_name} onCopy={() => copy("bank", deal.cdm_bank_name)} copied={copied === "bank"} />
@@ -603,6 +602,10 @@ export function CdmDepositPanel({
           <p className="mt-2 text-[11px] font-medium text-amber-600">Bank details appear as soon as the seller accepts the deal.</p>
         )}
       </div>
+
+      <Link to="/cdm-map" className="mt-2 inline-flex text-[11px] font-medium text-primary hover:underline">
+        Integrated CDM map coming soon
+      </Link>
 
       <CdmSafetyWarning />
 
@@ -626,9 +629,9 @@ function CdmRow({ label, value, mono, onCopy, copied }: { label: string; value: 
       <dd className="flex items-center gap-1.5">
         <span className={mono ? "font-mono" : ""}>{value ?? "—"}</span>
         {value && (
-          <button type="button" onClick={onCopy} className="text-muted-foreground hover:text-primary" aria-label={`Copy ${label}`}>
+          <Button type="button" variant="ghost" size="icon" onClick={onCopy} className="h-7 w-7" aria-label={`Copy ${label}`}>
             {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-          </button>
+          </Button>
         )}
       </dd>
     </div>
@@ -639,8 +642,10 @@ function CdmRow({ label, value, mono, onCopy, copied }: { label: string; value: 
 export function CdmSellerVerifyPanel({
   deal, onConfirm,
 }: { deal: Deal; onConfirm: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+
   return (
-    <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+    <div className="cdm-stage-enter rounded-[var(--radius-card)] border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Landmark className="h-4 w-4 text-primary" /> Verify CDM deposit
       </div>
@@ -653,12 +658,36 @@ export function CdmSellerVerifyPanel({
           <Paperclip className="h-3 w-3" /> View buyer's receipt
         </a>
       )}
-      <Button variant="hero" className="mt-3 w-full" size="sm" onClick={onConfirm}>
-        Credit received — release escrow
+      <Button variant="hero" className="mt-3 w-full" size="sm" disabled={busy || !deal.cdm_receipt_url || !deal.cdm_receipt_uploaded_at} onClick={async () => {
+        setBusy(true);
+        try { await onConfirm(); } finally { setBusy(false); }
+      }}>
+        {busy ? "Saving confirmation…" : "Confirm bank credit received"}
       </Button>
       <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-        Didn't receive the credit? Open a dispute from the actions below — escrow stays locked.
+        This confirms the bank credit only. Escrow remains locked until you separately enter your Deal Code to release it.
       </p>
+    </div>
+  );
+}
+
+export function CdmSellerReleasePanel({ deal, onRelease }: { deal: Deal; onRelease: () => void }) {
+  return (
+    <div className="cdm-stage-enter rounded-[var(--radius-card)] border border-success/30 bg-success/5 p-4 shadow-sm">
+      <div className="flex items-center gap-2 text-sm font-semibold text-success">
+        <CheckCircle2 className="h-4 w-4" /> Bank credit confirmed
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Your confirmation is saved. Escrow is still locked; release it only after checking the exact deal amount and entering your Deal Code.
+      </p>
+      <div className="mt-3 flex items-center justify-between rounded-lg bg-card px-3 py-2 text-xs">
+        <span className="text-muted-foreground">Buyer receives</span>
+        <span className="font-mono font-semibold text-foreground">{fmtUSDT(Number(deal.amount_usdt) - Number(deal.fee_usdt ?? 0))}</span>
+      </div>
+      <Button variant="hero" className="mt-3 w-full" size="sm" onClick={onRelease}>
+        Enter Deal Code to release escrow
+      </Button>
+      <p className="mt-1.5 text-center text-[10px] text-muted-foreground">This is a separate step. A receipt image never releases escrow.</p>
     </div>
   );
 }

@@ -23,6 +23,28 @@ export function isCdmReleaseReady(deal: {
   );
 }
 
+/** Only the seller may confirm a saved CDM receipt while the deal is awaiting verification. */
+export function canConfirmCdmBankCredit(
+  deal: {
+    payment_method?: string | null;
+    seller_id?: string | null;
+    status?: string | null;
+    cdm_receipt_url?: string | null;
+    cdm_receipt_uploaded_at?: string | null;
+    cdm_verified_at?: string | null;
+  },
+  userId: string,
+): boolean {
+  return Boolean(
+    deal.payment_method === "cdm" &&
+      deal.seller_id === userId &&
+      deal.status === "cash_sent" &&
+      deal.cdm_receipt_url &&
+      deal.cdm_receipt_uploaded_at &&
+      !deal.cdm_verified_at,
+  );
+}
+
 /** Mask a bank account number, keeping only the last 4 digits visible. */
 export function maskAccount(account: string | null | undefined): string {
   const digits = (account ?? "").replace(/\D/g, "");
