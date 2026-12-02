@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CdmMapRouteImport } from './routes/cdm-map'
 import { Route as KycRouteImport } from './routes/kyc'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
@@ -64,6 +65,11 @@ const AdminRoute = AdminRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdmMapRoute = CdmMapRouteImport.update({
+  id: '/cdm-map',
+  path: '/cdm-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KycRoute = KycRouteImport.update({
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -305,6 +312,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -349,6 +357,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
+  '/cdm-map': typeof CdmMapRoute
   '/kyc': typeof KycRoute
   '/legal': typeof LegalRoute
   '/marketplace': typeof MarketplaceRoute
@@ -394,6 +403,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -437,6 +447,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -480,6 +491,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/auth'
+    | '/cdm-map'
     | '/kyc'
     | '/legal'
     | '/marketplace'
@@ -524,6 +536,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
+  CdmMapRoute: typeof CdmMapRoute
   KycRoute: typeof KycRoute
   LegalRoute: typeof LegalRoute
   MarketplaceRoute: typeof MarketplaceRoute
@@ -580,6 +593,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cdm-map': {
+      id: '/cdm-map'
+      path: '/cdm-map'
+      fullPath: '/cdm-map'
+      preLoaderRoute: typeof CdmMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kyc': {
@@ -894,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
+  CdmMapRoute: CdmMapRoute,
   KycRoute: KycRoute,
   LegalRoute: LegalRoute,
   MarketplaceRoute: MarketplaceRoute,
